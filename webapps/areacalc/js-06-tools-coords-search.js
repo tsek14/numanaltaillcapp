@@ -900,6 +900,9 @@
   // DM and DMS round the whole value in integer units of the last digit, so
   // 59.99… minutes or seconds carry into the next minute/degree instead of
   // being shown as 60.
+  // Whole parts of degrees, minutes and seconds get at least two digits
+  // (49°09′02.41″, 05°…), as surveyors write them.
+  function pad2(str){ return /^\d(\.|$)/.test(str) ? '0' + str : str; }
   function fmtDM(val, isLat, dp){
     if(dp === undefined) dp = 3;
     var neg = val < 0; val = Math.abs(val);
@@ -908,7 +911,7 @@
     var d = Math.floor(total / perDeg);
     var m = (total - d*perDeg) / f;
     var dir = isLat ? (neg?'S':'N') : (neg?'W':'E');
-    return d + '\u00b0' + fmt(m,dp) + '\u2032' + dir;
+    return pad2(String(d)) + '\u00b0' + pad2(fmt(m,dp)) + '\u2032' + dir;
   }
   function fmtDMS(val, isLat, dp){
     if(dp === undefined) dp = 1;
@@ -920,7 +923,7 @@
     var m = Math.floor(rem / perMin);
     var s = (rem - m*perMin) / f;
     var dir = isLat ? (neg?'S':'N') : (neg?'W':'E');
-    return d+'\u00b0'+m+'\u2032'+fmt(s,dp)+'\u2033'+dir;
+    return pad2(String(d))+'\u00b0'+pad2(String(m))+'\u2032'+pad2(fmt(s,dp))+'\u2033'+dir;
   }
   function fmtUTM(lat, lng, dp){
     if(dp === undefined) dp = 2;
