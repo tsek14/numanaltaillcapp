@@ -266,6 +266,7 @@ window.I18N_EN = [
 ['Одоогоор цэг алга.', 'No points yet.'],
 ['«Товших» табаас зурах, эсвэл дээр координатаа бичээд «Тооцоолох»-ыг дарна уу.', 'Draw in the «Tap» tab, or type coordinates above and press «Calculate».'],
 ['Формат', 'Format'],
+['Бутархай орон', 'Decimals'],
 ['Аравтын градус (DD)', 'Decimal degrees (DD)'],
 ['Градус-минут (DM)', 'Degrees-minutes (DM)'],
 ['Градус-минут-секунд (DMS)', 'Degrees-minutes-seconds (DMS)'],

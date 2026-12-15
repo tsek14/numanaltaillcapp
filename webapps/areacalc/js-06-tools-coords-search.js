@@ -891,45 +891,76 @@
   }
 
   // ---------- Coordinate format helpers (for the Солбицол / Coordinates tab) ----------
-  function fmtDD(lat, lng){
-    return fmt(lat,6) + ', ' + fmt(lng,6);
+  // Decimal places are chosen per format; these are the defaults and limits.
+  var COORD_DEC = { dd:{def:6, max:10}, dm:{def:3, max:8}, dms:{def:1, max:6}, utm:{def:2, max:6} };
+  function fmtDD(lat, lng, dp){
+    if(dp === undefined) dp = 6;
+    return fmt(lat,dp) + ', ' + fmt(lng,dp);
   }
-  function fmtDM(val, isLat){
+  // DM and DMS round the whole value in integer units of the last digit, so
+  // 59.99… minutes or seconds carry into the next minute/degree instead of
+  // being shown as 60.
+  function fmtDM(val, isLat, dp){
+    if(dp === undefined) dp = 3;
     var neg = val < 0; val = Math.abs(val);
-    var d = Math.floor(val);
-    var m = (val - d) * 60;
+    var f = Math.pow(10, dp), perDeg = 60*f;
+    var total = Math.round(val*perDeg);
+    var d = Math.floor(total / perDeg);
+    var m = (total - d*perDeg) / f;
     var dir = isLat ? (neg?'S':'N') : (neg?'W':'E');
-    return d + '\u00b0' + fmt(m,3) + '\u2032' + dir;
+    return d + '\u00b0' + fmt(m,dp) + '\u2032' + dir;
   }
-  function fmtDMS(val, isLat){
+  function fmtDMS(val, isLat, dp){
+    if(dp === undefined) dp = 1;
     var neg = val < 0; val = Math.abs(val);
-    var totalTenthsOfSec = Math.round(val*3600*10);
-    var d = Math.floor(totalTenthsOfSec / 36000);
-    var remAfterDeg = totalTenthsOfSec - d*36000;
-    var m = Math.floor(remAfterDeg / 600);
-    var s = (remAfterDeg - m*600) / 10;
+    var f = Math.pow(10, dp), perMin = 60*f, perDeg = 3600*f;
+    var total = Math.round(val*perDeg);
+    var d = Math.floor(total / perDeg);
+    var rem = total - d*perDeg;
+    var m = Math.floor(rem / perMin);
+    var s = (rem - m*perMin) / f;
     var dir = isLat ? (neg?'S':'N') : (neg?'W':'E');
-    return d+'\u00b0'+m+'\u2032'+fmt(s,1)+'\u2033'+dir;
+    return d+'\u00b0'+m+'\u2032'+fmt(s,dp)+'\u2033'+dir;
   }
-  function fmtUTM(lat, lng){
+  function fmtUTM(lat, lng, dp){
+    if(dp === undefined) dp = 2;
     var u = latLngToUTM(lat, lng);
     var letter = u.band || u.hemi;
-    return u.zone + letter + ' ' + fmt(u.easting,2) + ', ' + fmt(u.northing,2);
+    return u.zone + letter + ' ' + fmt(u.easting,dp) + ', ' + fmt(u.northing,dp);
   }
-  function formatPoint(p, format){
+  function formatPoint(p, format, dp){
     switch(format){
-      case 'dm': return fmtDM(p.lat, true) + ', ' + fmtDM(p.lng, false);
-      case 'dms': return fmtDMS(p.lat, true) + ', ' + fmtDMS(p.lng, false);
-      case 'utm': return fmtUTM(p.lat, p.lng);
-      default: return fmtDD(p.lat, p.lng);
+      case 'dm': return fmtDM(p.lat, true, dp) + ', ' + fmtDM(p.lng, false, dp);
+      case 'dms': return fmtDMS(p.lat, true, dp) + ', ' + fmtDMS(p.lng, false, dp);
+      case 'utm': return fmtUTM(p.lat, p.lng, dp);
+      default: return fmtDD(p.lat, p.lng, dp);
     }
   }
 
   // ---------- Coordinates tab rendering ----------
   var coordsFormatSelect = document.getElementById('coordsFormatSelect');
+  var coordsDecSelect = document.getElementById('coordsDecSelect');
   coordsFormatSelect.value = getSetting('coordsFormat', 'dd');
+  function coordsFormat(){ return COORD_DEC[coordsFormatSelect.value] ? coordsFormatSelect.value : 'dd'; }
+  function coordsDecimals(){
+    var f = coordsFormat(), c = COORD_DEC[f], v = parseInt(getSetting('coordsDec_' + f, c.def), 10);
+    return isNaN(v) ? c.def : Math.max(0, Math.min(c.max, v));
+  }
+  // Fills the decimals list for the current format and selects its saved value.
+  function fillCoordsDec(){
+    var c = COORD_DEC[coordsFormat()], h = '';
+    for(var i = 0; i <= c.max; i++) h += '<option value="'+i+'">'+i+'</option>';
+    coordsDecSelect.innerHTML = h;
+    coordsDecSelect.value = String(coordsDecimals());
+  }
+  fillCoordsDec();
   coordsFormatSelect.addEventListener('change', function(){
     saveSetting('coordsFormat', this.value);
+    fillCoordsDec();
+    renderCoordsPanel();
+  });
+  coordsDecSelect.addEventListener('change', function(){
+    saveSetting('coordsDec_' + coordsFormat(), parseInt(this.value, 10));
     renderCoordsPanel();
   });
 
@@ -950,7 +981,7 @@
 
     // Listing every coordinate is what made large imports slow (hundreds of
     // thousands of rows), so long lists are only built on request, in steps.
-    var format = coordsFormatSelect.value;
+    var format = coordsFormatSelect.value, dp = coordsDecimals();
     var html = '';
     displayEntries().forEach(function(e){
       var idxs = e.batch ? e.idxs : [e.idx];
@@ -970,7 +1001,7 @@
         var s = shapes[idxs[m]];
         if(e.batch) html += '<div class="coords-sub-title">'+escapeXml(s.name)+'</div>';
         for(var i = 0; i < s.points.length && left > 0; i++, left--){
-          html += '<div class="coords-pt-row"><span class="n">'+(i+1)+'</span><span class="val">'+formatPoint(s.points[i], format)+'</span></div>';
+          html += '<div class="coords-pt-row"><span class="n">'+(i+1)+'</span><span class="val">'+formatPoint(s.points[i], format, dp)+'</span></div>';
         }
       }
       if(shown < total){
@@ -997,13 +1028,13 @@
   });
 
   document.getElementById('btnCopyCoords').addEventListener('click', function(){
-    var format = coordsFormatSelect.value;
+    var format = coordsFormatSelect.value, dp = coordsDecimals();
     var lines = [];
     shapes.forEach(function(s){
       if(s.points.length === 0) return;
       lines.push((s.name || '') + ':');
       s.points.forEach(function(p, i){
-        lines.push('  ' + (i+1) + '. ' + formatPoint(p, format));
+        lines.push('  ' + (i+1) + '. ' + formatPoint(p, format, dp));
       });
     });
     var text = lines.join('\n');
