@@ -942,6 +942,7 @@
     display:flex; align-items:center; gap:10px; margin-bottom:10px;
   }
   .coords-format-row label{ font-size:12px; color:var(--muted); flex-shrink:0; }
+  .coords-format-row select.coords-dec{ flex:0 0 auto; width:72px; }
   .coords-format-row select{
     flex:1; background:var(--panel-2); color:var(--text); border:1px solid var(--line);
     border-radius:9px; padding:8px 10px; font-family:'Space Grotesk',sans-serif; font-size:13px; font-weight:600;
