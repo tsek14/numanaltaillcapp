@@ -98,7 +98,7 @@
     var L = [];
 
     L.push('//VERSION=3');
-    L.push('// Хувирлын зураглал (numan.mn) — ' + o.kind + (o.code ? ' ' + o.code : '') + (median ? ', median composite' : ''));
+    L.push('// Alteration mapping (numan.mn): ' + o.kind + (o.code ? ' ' + o.code : '') + (median ? ', median composite' : ''));
     L.push('function setup() {');
     L.push('  return {');
     L.push('    input: [{ bands: ' + JSON.stringify(input) + ' }],');

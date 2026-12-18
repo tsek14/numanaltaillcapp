@@ -123,3 +123,11 @@ test('every config entry is complete', () => {
   }
   for(const d of IDX.RGB){ assert.equal(d.ch.length, 3); d.ch.forEach(c => assert.ok(c.min < c.max)); }
 });
+
+test('scripts are ASCII, so btoa() can send them in the WMS URL', () => {
+  for(const d of [...IDX.INDICES, ...IDX.RGB]) for(const kind of ['index','rgb','mask','sample']) for(const composite of ['leastcc','median']){
+    if((kind === 'rgb') !== !!d.ch) continue;
+    const src = EV.build({ kind, code:d.code, composite });
+    assert.ok(/^[\x09\x0a\x20-\x7e]*$/.test(src), d.code + ' ' + kind);
+  }
+});
