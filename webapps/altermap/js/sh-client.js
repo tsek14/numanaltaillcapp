@@ -110,6 +110,7 @@
       TIME:p.time, MAXCC:p.maxcc != null ? p.maxcc : 10, EVALSCRIPT:b64(p.evalscript)
     };
     if(p.priority) q.PRIORITY = p.priority;
+    if(p.geometry) q.GEOMETRY = p.geometry; // WKT in the request SRS: output outside it is transparent
     return q;
   }
   function mapUrl(iid, p){ return OGC + encodeURIComponent(iid) + '?' + new URLSearchParams(mapParams(p)).toString(); }
@@ -235,7 +236,7 @@
     var win = sampleWindow(o.bbox, o.maxPx);
     var script = EV.build(Object.assign({}, o.script, { kind:'sample' }));
     var blob = await fetchMap(iid, { layer:o.layer, bbox:win.bbox, width:win.width, height:win.height,
-      time:o.time, maxcc:o.maxcc, priority:o.priority, evalscript:script }, opt);
+      time:o.time, maxcc:o.maxcc, priority:o.priority, geometry:o.geometry, evalscript:script }, opt);
     var img = await decodePNG(await blob.arrayBuffer());
     var st = summarize(img.data, o.lo, o.hi);
     st.window = win;
