@@ -1,0 +1,5 @@
+# Licence, administrative and cadastre files are read from the person's own
+# computer (or next to the Area calculator) and are not kept in the repository.
+cmcs_licenses.geojson
+administration.geojson
+egazar_parcels.geojson

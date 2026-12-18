@@ -1691,10 +1691,6 @@
   });
 
   // ---------- Export: KML / GPX / SHP ----------
-  function escapeXml(str){
-    return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&apos;');
-  }
-
   function getNonEmptyShapes(){
     var out = [];
     shapes.forEach(function(s, i){ if(s.points.length > 0) out.push({ shape:s, colorIdx:i }); });
@@ -1727,39 +1723,6 @@
       return { type:'Feature', properties: props, geometry: geometry };
     });
     return { type:'FeatureCollection', features: features };
-  }
-
-  // Rings of one polygon with the outer ring counter-clockwise (GeoJSON, KML)
-  // or clockwise (Shapefile), and the holes the other way round.
-  function orientRings(rings, outerCcw){
-    return rings.map(function(r, i){
-      var sum = 0;
-      for(var k=0;k<r.length-1;k++) sum += (r[k+1][0] - r[k][0]) * (r[k+1][1] + r[k][1]);
-      var ccw = sum < 0, want = i === 0 ? outerCcw : !outerCcw;
-      return ccw === want ? r : r.slice().reverse();
-    });
-  }
-  function orientGeoJSON(fc, outerCcw){
-    return { type:'FeatureCollection', features: fc.features.map(function(f){
-      var g = f.geometry;
-      if(g && g.type === 'Polygon') g = { type:'Polygon', coordinates: orientRings(g.coordinates, outerCcw) };
-      else if(g && g.type === 'MultiPolygon') g = { type:'MultiPolygon', coordinates: g.coordinates.map(function(p){ return orientRings(p, outerCcw); }) };
-      return { type:'Feature', properties: f.properties, geometry: g };
-    }) };
-  }
-
-  function colorToKmlBgr(hex){
-    hex = hex.replace('#','');
-    var r = hex.substring(0,2), g = hex.substring(2,4), b = hex.substring(4,6);
-    return (b+g+r).toLowerCase();
-  }
-
-  function toKmlCoords(pts, close){
-    // Full precision: rounding to 7 decimals moved each vertex up to ~5 mm,
-    // enough to change a large area by tens of m² after re-import.
-    var list = pts.map(function(p){ return p.lng+','+p.lat+',0'; });
-    if(close) list.push(list[0]);
-    return list.join(' ');
   }
 
   function generateKML(entries){

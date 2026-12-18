@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<script src="../i18n.js?v=2026121801"></script>
+<script src="i18n-en.js?v=2026121801"></script>
+<title>Хувирлын зураглал</title>
+<meta name="description" content="Хувирлын зураглал — Sentinel-2 хиймэл дагуулын зургаас төмрийн исэл, шаварлаг эрдэс зэрэг хувирлын индексийг газрын зураг дээр харуулна.">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="stylesheet" href="style.css?v=2026121801">
+</head>
+<body>
+<div id="app">
+  <header id="topbar">
+    <a class="home" href="../../apps.html" title="Бусад апп">←</a>
+    <h1>Хувирлын зураглал</h1>
+    <span class="sub">Sentinel-2 · хувирлын индекс</span>
+    <span class="sp"></span>
+    <button type="button" class="btn sm" id="helpBtn">Тусламж</button>
+    <button type="button" class="btn sm" id="keyBtn">Түлхүүр</button>
+    <span data-lang-switch></span>
+  </header>
+
+  <div id="main">
+    <aside id="panel">
+      <section class="card" id="keyCard" hidden>
+        <p class="warnline">Sentinel Hub түлхүүр (Instance ID) оруулаагүй байна. Индекс харахын тулд түлхүүрээ оруулна уу.</p>
+        <button type="button" class="btn pri" id="keyCardBtn">Түлхүүр оруулах</button>
+      </section>
+
+      <section class="card">
+        <h2>Хугацаа ба үүл</h2>
+        <div class="row2">
+          <label>Эхлэх<input type="date" id="dFrom"></label>
+          <label>Дуусах<input type="date" id="dTo"></label>
+        </div>
+        <label class="inline">Үүлшил дээд хэмжээ (MAXCC)
+          <span><input type="number" id="maxcc" min="0" max="100" step="5" value="10"> %</span></label>
+        <label class="inline">Зураг сонгох
+          <select id="composite">
+            <option value="leastcc">Хамгийн бага үүлтэй зураг (leastCC)</option>
+            <option value="median">Олон жилийн медиан (8–10 сар)</option>
+          </select></label>
+        <div id="medianBox" hidden>
+          <div class="row2">
+            <label>Эхлэх он<input type="number" id="yFrom" min="2017" max="2030"></label>
+            <label>Дуусах он<input type="number" id="yTo" min="2017" max="2030"></label>
+          </div>
+          <div class="months" id="months"></div>
+          <p class="pu" id="puNote"></p>
+        </div>
+        <p class="small muted">Монголд 8–10 сар хамгийн тохиромжтой: цас, ногоон ургамал бага.</p>
+      </section>
+
+      <section class="card">
+        <h2>Маск</h2>
+        <label class="inline">Ургамал хасах босго (NDVI &gt;)
+          <input type="number" id="ndvi" min="0" max="1" step="0.05" value="0.3"></label>
+        <label class="chk"><input type="checkbox" id="maskVeg" checked> Ургамлыг хасах</label>
+        <label class="chk"><input type="checkbox" id="maskWater" checked> Усыг хасах (NDWI &gt; 0)</label>
+        <label class="chk"><input type="checkbox" id="belowMin"> Доод утгаас (min) бага пикселийг нуух</label>
+        <p class="small muted">Үүл, сүүдэр, цас, ус (SCL) болон өгөгдөлгүй пиксел үргэлж хасагдана.</p>
+      </section>
+
+      <section class="card">
+        <h2>Индекс ба өнгөт зураг</h2>
+        <ul id="layerList" class="layers"></ul>
+        <label class="inline">Харьцуулах (swipe)
+          <select id="swipeSel"><option value="">— унтраасан —</option></select></label>
+      </section>
+
+      <section class="card">
+        <h2>Судлах талбай (AOI)</h2>
+        <div class="btns">
+          <button type="button" class="btn sm" id="aoiRect">Тэгш өнцөгт зурах</button>
+          <button type="button" class="btn sm" id="aoiPoly">Полигон зурах</button>
+          <button type="button" class="btn sm" id="aoiFile">Файлаас</button>
+          <button type="button" class="btn sm" id="aoiClear">Арилгах</button>
+        </div>
+        <div id="drawBar" class="drawbar" hidden>
+          <span id="drawMsg"></span>
+          <button type="button" class="btn sm pri" id="drawDone">Дуусгах</button>
+          <button type="button" class="btn sm" id="drawCancel">Болих</button>
+        </div>
+        <p id="aoiInfo" class="small">Талбай сонгоогүй — харагдаж буй хэсгийг ашиглана.</p>
+        <label class="chk"><input type="checkbox" id="aoiClip" checked> Индексийг зөвхөн талбай дотор харуулах</label>
+        <p class="small muted">KML, GPX, GeoJSON, SHP (zip). Лицензийн талбай дээр товшоод «AOI болгох»-ыг дарж бас сонгоно.</p>
+      </section>
+
+      <section class="card">
+        <h2>Нэмэлт давхарга</h2>
+        <ul class="ovl" id="ovlList"></ul>
+        <label class="inline">Суурь зураг <select id="basemap"></select></label>
+        <label class="chk"><input type="checkbox" id="hillshade"> Рельеф (hillshade, Esri)</label>
+        <label class="chk" id="demRow" hidden><input type="checkbox" id="demLayer"> <span id="demName">DEM</span> (таны Sentinel Hub)</label>
+      </section>
+
+      <section class="card">
+        <h2>Шалгалт</h2>
+        <button type="button" class="btn sm" id="harmBtn">Harmonize шалгах</button>
+        <p class="small" id="harmOut">2022 оноос хойших L2A зурагт −0.1 offset зөв арилсан эсэхийг харагдаж буй хэсгийн хамгийн бараан B02 утгаар шалгана.</p>
+      </section>
+    </aside>
+
+    <div id="mapWrap">
+      <div id="map"></div>
+      <div id="zoomHint" class="maphint" hidden>Индекс харахын тулд томруулна уу (zoom ≥ 10)</div>
+      <div id="legend" class="legend" hidden></div>
+      <div id="status" class="status" hidden></div>
+      <div id="spinner" class="spin" hidden>Ачаалж байна…</div>
+    </div>
+  </div>
+
+  <div id="warnBar" role="note">⚠ Энэ зураглал зөвхөн чиглүүлэх зорилготой. Индекс нь гадаргуугийн өнгө, спектрийн харьцааг харуулдаг бөгөөд эрдэс, ашигт малтмал байгааг батлахгүй. Хээрийн шалгалт, дээжийн шинжилгээгээр баталгаажуулна уу.</div>
+</div>
+
+<dialog id="keyDlg">
+  <form method="dialog" class="dlg">
+    <h2>Sentinel Hub түлхүүр</h2>
+    <p class="small">Copernicus Data Space Ecosystem-ийн Sentinel Hub тохиргооны <b>Instance ID</b>. Түлхүүр зөвхөн таны хөтөчид хадгалагдана; Түймрийн симулэшн, Үерийн апп ч мөн үүнийг ашиглана.</p>
+    <label>Instance ID<input type="text" id="iid" autocomplete="off" spellcheck="false" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"></label>
+    <div class="btns"><button type="button" class="btn sm" id="iidCheck">Шалгах</button></div>
+    <label>Давхарга<select id="shLayer"></select></label>
+    <p class="small" id="keyMsg"></p>
+    <div class="btns end">
+      <button value="cancel" class="btn">Хаах</button>
+      <button value="ok" class="btn pri" id="keySave">Хадгалах</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="helpDlg">
+  <div class="dlg help">
+    <button type="button" class="x" id="helpClose" aria-label="Хаах">×</button>
+    <h2>Тусламж</h2>
+    <div id="helpBody"></div>
+  </div>
+</dialog>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="../shared/geo-area.js?v=2026121801"></script>
+<script src="../shared/geo-coords.js?v=2026121801"></script>
+<script src="../shared/geo-io.js?v=2026121801"></script>
+<script src="js/indices.js?v=2026121801"></script>
+<script src="js/evalscript.js?v=2026121801"></script>
+<script src="js/sh-client.js?v=2026121801"></script>
+<script src="js/map.js?v=2026121801"></script>
+<script src="js/overlays.js?v=2026121801"></script>
+<script src="js/app.js?v=2026121801"></script>
+</body>
+</html>
